@@ -1,0 +1,14 @@
+extends: p1d1-pcp4-dcp4-ep4-dep16-b16k-576g-blhnc-eplb-stats-nr0.yaml
+release: glm53-pcdp4-dep16-a2a-matrix
+
+roles:
+  decode:
+    workload_name: vllm-dep16-eplb-a2a-matrix
+    vllm:
+      all2all_backend: flashinfer_nvlink_one_sided
+      eplb_config:
+        num_redundant_experts: 0
+        step_interval: 1000000
+        log_balancedness_interval: 5000000
+        expert_load_dump_dir: /mnt/lustre/ilmarkov-2/eplb-research/glm53-pcdp4-dep16-a2a-c32-900s-20261201/flashinfer-nr0-step1m/eplb-jsonl
+        expert_load_dump_interval: 5000
