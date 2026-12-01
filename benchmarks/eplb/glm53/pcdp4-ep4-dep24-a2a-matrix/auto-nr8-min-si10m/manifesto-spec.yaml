@@ -1,4 +1,4 @@
-extends: ../p1d1-pcp4-dcp4-ep4-dep24-b16k-576g-blhnc-eplb-campaign.yaml
+extends: p1d1-pcp4-dcp4-ep4-dep24-b16k-576g-blhnc-eplb-campaign.yaml
 release: glm53-pcdp4-ep4-dep24-a2a-matrix
 roles:
   decode:
