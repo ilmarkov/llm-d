@@ -16,4 +16,4 @@ GLM-5.3 has 256 routed experts. At EP=24, vLLM requires routed plus redundant ex
 
 With EPLB disabled, vLLM distributes the 256 routed experts unevenly across EP24 (10 or 11 experts per rank); it does not need divisibility padding. The EPLB-only dump and rearrangement settings are omitted in that overlay.
 
-Campaign workload remains AIPerf concurrency 32 for 900 seconds, with 60-second cache warmup and 1,800-second warmup grace period.
+Campaign workload is AIPerf c32, c48, and c64 for 900 seconds each, with a 60-second cache warmup and 1,800-second warmup grace period. Its `max_context_length=262144` cap filters on total prompt-plus-output context; it is not an input-only ISL cap.
