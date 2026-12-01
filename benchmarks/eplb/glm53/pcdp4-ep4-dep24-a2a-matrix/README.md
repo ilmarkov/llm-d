@@ -1,0 +1,16 @@
+# GLM-5.3 PCP/DCP + DEP24 EPLB campaign
+
+The campaign keeps the existing PCP4/DCP4 + DP1/EP4 prefill and increases the decoder from DEP16 to DEP24: six 4-GPU worker pods. Both roles use `max_model_len=262144`, matching AIPerf's `max_context_length=262144`. Decoder A2A stays `auto`; target EPLB remains enabled on decode and draft EPLB is disabled on both roles. Each overlay writes to its own dump directory.
+
+## Expert-count alignment
+
+GLM-5.3 has 256 routed experts. At EP=24, vLLM requires routed plus redundant experts to divide evenly by 24. The minimum valid total is 8 redundant experts, so this table preserves the requested increments above that mandatory minimum. The `redundant_experts` values are the actual vLLM settings.
+
+| Requested extra beyond minimum | Actual `num_redundant_experts` | EPLB step interval | Dump interval |
+|---:|---:|---:|---:|
+| 0 | 8 | 10,000,000 | 5,000 |
+| 0 | 8 | 5,000 | 5,000 |
+| 24 | 32 | 5,000 | 5,000 |
+| 48 | 56 | 5,000 | 5,000 |
+
+Campaign workload remains AIPerf concurrency 32 for 900 seconds, with 60-second cache warmup and 1,800-second warmup grace period.
