@@ -1,0 +1,16 @@
+extends: p2d8-pcp4-dcp4-ep4-dep32-base.yaml
+release: glm53-p2d8-pcdp4-ep4-dep32
+roles:
+  decode:
+    workload_name: vllm-dep32-eplb-p2d8
+    vllm:
+      enable_eplb: true
+      all2all_backend: auto
+      speculative_config:
+        draft_enable_eplb: false
+      eplb_config:
+        num_redundant_experts: 0
+        window_size: 100
+        step_interval: 5000
+        use_async: true
+        communicator: symm_mem
