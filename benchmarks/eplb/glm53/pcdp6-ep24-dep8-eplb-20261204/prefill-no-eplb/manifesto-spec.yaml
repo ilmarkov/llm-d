@@ -1,0 +1,8 @@
+extends: pcdp6-pcp4-dcp4-ep24-dep8-base.yaml
+release: glm53-pcdp6-ep24-dep8
+
+roles:
+  prefill:
+    vllm:
+      enable_eplb: false
+      eplb_config: $delete
