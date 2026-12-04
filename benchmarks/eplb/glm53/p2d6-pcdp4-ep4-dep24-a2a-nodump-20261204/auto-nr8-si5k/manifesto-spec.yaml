@@ -1,0 +1,20 @@
+extends: p2d6-pcp4-dcp4-ep4-dep24-base.yaml
+release: glm53-p2d6-pcdp4-ep4-dep24
+roles:
+  decode:
+    workload_name: vllm-dep24-eplb-p2d6
+    vllm:
+      enable_eplb: true
+      all2all_backend: auto
+      speculative_config:
+        draft_enable_eplb: false
+      eplb_config:
+        num_redundant_experts: 8
+        window_size: 100
+        step_interval: 5000
+        log_balancedness: $delete
+        log_balancedness_interval: $delete
+        use_async: true
+        communicator: symm_mem
+        expert_load_dump_dir: $delete
+        expert_load_dump_interval: $delete

@@ -1,0 +1,11 @@
+extends: p2d6-pcp4-dcp4-ep4-dep24-base.yaml
+release: glm53-p2d6-pcdp4-ep4-dep24
+roles:
+  decode:
+    workload_name: vllm-dep24-no-eplb-p2d6
+    vllm:
+      enable_eplb: false
+      all2all_backend: auto
+      eplb_config: $delete
+      speculative_config:
+        draft_enable_eplb: false
