@@ -586,6 +586,7 @@ spec:
               --numa-bind \
               --no-disable-hybrid-kv-cache-manager \
               --no-enable-flashinfer-autotune \
+              --all2all-backend flashinfer_nvlink_two_sided \
               --moe-backend auto \
               --kv-cache-dtype fp8 \
               --block-size 64 \
@@ -600,7 +601,7 @@ spec:
               --max-num-seqs 16 \
               --speculative-config '{"method":"mtp","num_speculative_tokens":1,"draft_sample_method":"probabilistic","draft_enable_eplb":false}' \
               --enable-eplb \
-              --eplb-config '{"num_redundant_experts":64,"window_size":100,"step_interval":5000,"use_async":true,"communicator":"symm_mem","expert_load_dump_dir":"/mnt/lustre/ilmarkov-2/eplb-research/glm53-pcdp6-ep24-dep8-20261204/nr64-si5k/prefill-eplb-jsonl","expert_load_dump_interval":1000}'
+              --eplb-config '{"num_redundant_experts":64,"window_size":100,"step_interval":5000,"use_async":true,"communicator":"symm_mem","expert_load_dump_dir":"/mnt/lustre/ilmarkov-2/eplb-research/glm53-pcdp6-ep24-dep8-20261205-fi2s/nr64-si5k/prefill-eplb-jsonl","expert_load_dump_interval":1000}'
           env:
           - name: HF_TOKEN
             valueFrom:
