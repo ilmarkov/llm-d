@@ -7,11 +7,12 @@ roles:
       enable_eplb: true
       speculative_config:
         draft_enable_eplb: false
+        moe_backend: flashinfer_cutlass
       eplb_config:
         num_redundant_experts: 32
         window_size: 100
         step_interval: 5000
         use_async: true
         communicator: symm_mem
-        expert_load_dump_dir: /mnt/lustre/ilmarkov-2/eplb-research/glm53-dep32prefill-dep8-fi2s-20261205-1747/nr32-si5k/prefill-eplb-jsonl
+        expert_load_dump_dir: /mnt/lustre/ilmarkov-2/eplb-research/glm53-d32p-d8-fi2s-mtpfix-20261205-1709/nr32-si5k/prefill-eplb-jsonl
         expert_load_dump_interval: 1000
