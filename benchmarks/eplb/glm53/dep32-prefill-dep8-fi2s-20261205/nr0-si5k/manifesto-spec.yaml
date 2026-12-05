@@ -13,5 +13,5 @@ roles:
         step_interval: 5000
         use_async: true
         communicator: symm_mem
-        expert_load_dump_dir: /mnt/lustre/ilmarkov-2/eplb-research/glm53-dep32prefill-dep8-fi2s-20261205/nr0-si5k/prefill-eplb-jsonl
+        expert_load_dump_dir: /mnt/lustre/ilmarkov-2/eplb-research/glm53-dep32prefill-dep8-fi2s-20261205-1747/nr0-si5k/prefill-eplb-jsonl
         expert_load_dump_interval: 1000
