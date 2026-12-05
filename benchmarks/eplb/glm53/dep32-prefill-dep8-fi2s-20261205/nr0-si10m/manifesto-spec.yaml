@@ -3,6 +3,9 @@ extends: dep32-prefill-dep8-base.yaml
 release: glm53-p32p-dep8-fi2s
 roles:
   prefill:
+    pre_launch:
+      - "test -r /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py"
+      - "python3 /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py"
     vllm:
       enable_eplb: true
       speculative_config:
