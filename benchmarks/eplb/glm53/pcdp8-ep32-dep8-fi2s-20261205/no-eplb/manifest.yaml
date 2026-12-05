@@ -590,7 +590,7 @@ spec:
               --max-model-len 1048576 \
               --disable-access-log-for-endpoints /health,/metrics \
               --compilation-config '{"cudagraph_mode":"NONE","mode":0}' \
-              --gpu-memory-utilization 1.0 \
+              --kv-cache-memory 28189517824 \
               --max-num-batched-tokens 16384 \
               --long-prefill-token-threshold 4096 \
               --kv-cache-metrics \
