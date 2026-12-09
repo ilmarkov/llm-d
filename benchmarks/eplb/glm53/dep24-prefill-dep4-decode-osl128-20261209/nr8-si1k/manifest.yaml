@@ -585,7 +585,7 @@ spec:
               --moe-backend auto \
               --kv-cache-dtype fp8 \
               --block-size 64 \
-              --max-model-len 1048576 \
+              --max-model-len 262144 \
               --disable-access-log-for-endpoints /health,/metrics \
               --compilation-config '{"cudagraph_mode":"NONE","mode":0}' \
               --max-num-batched-tokens 8192 \
