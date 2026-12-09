@@ -6,4 +6,4 @@ Variants run in order: no EPLB; prefill target EPLB NR=8, 32, and 56 with SI=1,0
 
 The decoder uses GPU memory utilization 0.99: 0.98 left 53.44 GiB for KV cache, about 0.01 GiB below the 53.45 GiB required for the 1M model length.
 
-The prefill uses GPU memory utilization 0.97. The first startup at 0.94 exposed 44.15 GiB for KV cache, below the 47.27 GiB required for a 1M sequence; 0.97 provides additional KV allocation headroom without changing the configured model length.
+The prefill leaves `gpu_memory_utilization` unset so vLLM's extensible KV cache can size from measured free memory (default utilization 1.0). Explicit inherited caps of 0.94 and 0.97 both left only 44.15 GiB for KV cache, below the 47.27 GiB needed for a 1M sequence.
