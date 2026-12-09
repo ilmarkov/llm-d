@@ -167,7 +167,7 @@ spec:
               --reasoning-parser glm45 \
               --tool-call-parser glm47 \
               --enable-auto-tool-choice \
-              --gpu-memory-utilization 0.92 \
+              --gpu-memory-utilization 1.0 \
               --max-num-batched-tokens 128 \
               --max-num-seqs 32 \
               --max-cudagraph-capture-size 128 \
