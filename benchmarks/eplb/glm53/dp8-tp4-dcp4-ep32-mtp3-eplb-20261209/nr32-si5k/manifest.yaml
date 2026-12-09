@@ -123,6 +123,8 @@ spec:
 
             echo '=== Running pre-launch hooks ==='
             uv pip install --system nvshmem4py-cu13==0.4.1
+            test -r /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py
+            python3 /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py
 
             DP_SIZE_LOCAL=1
             DP_SIZE=8
