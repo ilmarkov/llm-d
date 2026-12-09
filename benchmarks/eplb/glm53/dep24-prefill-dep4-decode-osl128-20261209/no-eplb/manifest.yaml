@@ -167,7 +167,7 @@ spec:
             --reasoning-parser glm45 \
             --tool-call-parser glm47 \
             --enable-auto-tool-choice \
-            --gpu-memory-utilization 0.98 \
+            --gpu-memory-utilization 0.99 \
             --max-num-batched-tokens 128 \
             --max-num-seqs 32 \
             --max-cudagraph-capture-size 128 \
@@ -595,7 +595,7 @@ spec:
               --kv-cache-metrics-sample 0.25 \
               --max-num-seqs 16 \
               --speculative-config '{"method":"mtp","num_speculative_tokens":1,"draft_sample_method":"probabilistic","draft_enable_eplb":false,"moe_backend":"flashinfer_cutlass"}' \
-              --all2all-backend flashinfer_nvlink_two_sided
+              --all2all-backend allgather_reducescatter
           env:
           - name: HF_TOKEN
             valueFrom:
