@@ -1,0 +1,713 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-model-server
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: model-server
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-dcgm-metrics
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: monitoring
+data:
+  custom-counters.csv: |-
+    DCGM_FI_PROF_NVLINK_TX_BYTES, gauge, NVLink transmit bytes per second
+    DCGM_FI_PROF_NVLINK_RX_BYTES, gauge, NVLink receive bytes per second
+    DCGM_FI_DEV_GPU_UTIL, gauge, GPU utilization
+    DCGM_FI_DEV_FB_USED, gauge, Framebuffer memory used
+    DCGM_FI_DEV_FB_FREE, gauge, Framebuffer memory free
+---
+apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  name: ilmarkov-vllm-dsv41f-ep16-eplb-c256
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: lws
+    llm-d.ai/role: decode
+    llm-d.ai/inferenceServing: 'true'
+    llm-d.ai/model: deepseek-v4.1-flash
+    llm-d.ai/deployment: aggregated
+spec:
+  replicas: 1
+  rolloutStrategy:
+    type: RollingUpdate
+    rollingUpdateConfiguration:
+      maxUnavailable: 100%
+  leaderWorkerTemplate:
+    size: 4
+    workerTemplate:
+      metadata:
+        labels:
+          app.kubernetes.io/name: manifesto
+          app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+          llm-d.ai/owner: ilmarkov
+          app.kubernetes.io/component: model-server
+          llm-d.ai/role: decode
+          llm-d.ai/inferenceServing: 'true'
+          llm-d.ai/model: deepseek-v4.1-flash
+          llm-d.ai/deployment: aggregated
+        annotations:
+          llm-d.ai/active-ports: 8000,8001,8002,8003
+      spec:
+        serviceAccountName: ilmarkov-dsv41f-ep16-eplb-c256-model-server
+        terminationGracePeriodSeconds: 0
+        volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 768Gi
+        - name: shared-storage
+          persistentVolumeClaim:
+            claimName: lustre-pvc-vllm
+        - name: local-nvme
+          hostPath:
+            path: /mnt/numa0
+            type: Directory
+        - name: dcgm-metrics
+          configMap:
+            name: ilmarkov-dsv41f-ep16-eplb-c256-dcgm-metrics
+        - name: sys
+          hostPath:
+            path: /sys
+            type: Directory
+        - name: proc
+          hostPath:
+            path: /proc
+            type: Directory
+        containers:
+        - name: vllm
+          image: vllm/vllm-openai:nightly-c2cc003c5b644095cabcd5212d2967546ce344f8
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            capabilities:
+              add:
+              - IPC_LOCK
+              - SYS_RAWIO
+            runAsGroup: 0
+            runAsUser: 0
+          command:
+          - /bin/bash
+          - -c
+          args:
+          - |-
+            set -euo pipefail
+            LOG_DIR=/mnt/lustre/ilmarkov/logs/decode
+            mkdir -p "$LOG_DIR"
+            LOG_FILE="$LOG_DIR/${HOSTNAME}_$(date +%Y%m%d-%H%M%S).log"
+            exec > >(tee -a "$LOG_FILE") 2>&1
+            echo "=== Pod $HOSTNAME started at $(date -Iseconds) ==="
+
+            find /mnt/lustre/ilmarkov/vllm-dev/vllm -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+            if [ -n "${MANIFESTO_VLLM_DEV_VENV:-}" ] && [ -d "${MANIFESTO_VLLM_DEV_VENV}" ]; then
+              echo "Using dev venv at ${MANIFESTO_VLLM_DEV_VENV}"
+              source "${MANIFESTO_VLLM_DEV_VENV}/bin/activate"
+            elif [ -f /opt/vllm/bin/activate ]; then
+              source /opt/vllm/bin/activate
+            fi
+
+            echo '=== Running pre-launch hooks ==='
+            uv pip install --system 'nvshmem4py-cu13==0.4.1'
+            test -r /mnt/lustre/ilmarkov/eplb-research/hooks/install-patches-c2cc.py
+            python3 /mnt/lustre/ilmarkov/eplb-research/hooks/install-patches-c2cc.py
+
+            # DeepGEMM MegaMoE owns a Torch symmetric-memory rendezvous; forcing
+            # the NVSHMEM TeamManager backend here fails across the multi-GPU EP group.
+            unset TORCH_SYMMMEM
+
+            # Isolate DeepGEMM compilation caches per worker; VLLM_CACHE_ROOT is deployment-scoped.
+            export DG_JIT_CACHE_DIR="${VLLM_CACHE_ROOT}/deep_gemm/${HOSTNAME}"
+
+            DP_SIZE_LOCAL=4
+            DP_SIZE=16
+            START_RANK=$(( LWS_WORKER_INDEX * DP_SIZE_LOCAL ))
+
+            PROFILER_ARGS=""
+
+            FLASH_ATTENTION_CUTE_DSL_CACHE_DIR=${FLASH_ATTENTION_CUTE_DSL_CACHE_DIR}/decode \
+            TILELANG_CACHE_DIR=${TILELANG_CACHE_DIR}/decode \
+            exec \
+              vllm \
+              serve \
+              deepseek-ai/DeepSeek-V4.1-Flash \
+              --host 0.0.0.0 \
+              --port 8000 \
+              --tensor-parallel-size 1 \
+              --enable-expert-parallel \
+              --enable-ep-weight-filter \
+              --data-parallel-size $DP_SIZE \
+              --data-parallel-start-rank $START_RANK \
+              --data-parallel-size-local $DP_SIZE_LOCAL \
+              --data-parallel-address ${LWS_LEADER_ADDRESS} \
+              --data-parallel-rpc-port 5555 \
+              --data-parallel-multi-port-external-lb \
+              --data-parallel-supervisor-port 8100 \
+              --served-model-name deepseek-ai/DeepSeek-V4.1-Flash \
+              --load-format auto \
+              --revision 5254448103b6254fc646dacbca1cbbf20e9216c1 \
+              --tokenizer-revision 5254448103b6254fc646dacbca1cbbf20e9216c1 \
+              --trust-remote-code \
+              --language-model-only \
+              --tokenizer-mode deepseek_v41 \
+              --reasoning-parser deepseek_v41 \
+              --tool-call-parser deepseek_v41 \
+              --enable-auto-tool-choice \
+              --disable-uvicorn-access-log \
+              --enable-cumem-allocator \
+              --enable-prefix-caching \
+              --enable-chunked-prefill \
+              --no-disable-hybrid-kv-cache-manager \
+              --long-prefill-token-threshold 8192 \
+              --kv-cache-dtype fp8 \
+              --block-size 128 \
+              --max-model-len 1048576 \
+              --max-num-batched-tokens 49152 \
+              --max-num-seqs 128 \
+              --prefill-schedule-interval 96 \
+              --attention-config '{"backend":"FLASHMLA_MEGA_ATTN_DSV41","indexer_kv_dtype":"mxfp4","indexer_sparse_logits":true}' \
+              --kernel-config '{"moe_backend":"deep_gemm_mega_moe","enable_flashinfer_autotune":true,"sparse_indexer_topk_backend":"deep_select"}' \
+              --engram-config '{"cpu_offload":true,"embedding_across_dp":true,"use_thp":false}' \
+              --speculative-config '{"method":"dspark","num_speculative_tokens":5,"draft_sample_method":"probabilistic","rejection_sample_method":"block","enable_adaptive_verification":false,"draft_enable_eplb":true}' \
+              --additional-config '{"dspark_fused_markov":true}' \
+              --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","mode":0}' \
+              --enable-eplb \
+              --eplb-config '{"num_redundant_experts":0,"window_size":100,"step_interval":5000,"log_balancedness":true,"log_balancedness_interval":1000,"use_async":true,"communicator":"symm_mem","expert_load_dump_dir":"/mnt/lustre/ilmarkov/eplb-research/dsv41f-agg-ep16-eplb-c256-noadaptive-20261210/nr0-si5k/eplb-jsonl","expert_load_dump_interval":1000}'
+          env:
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: hf-secret
+                key: HF_TOKEN
+                optional: true
+          - name: FLASHINFER_CACHE_DIR
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/flashinfer
+          - name: FLASHINFER_WORKSPACE_BASE
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/flashinfer-workspace
+          - name: FLASH_ATTENTION_CUTE_DSL_CACHE_DIR
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/fa-cute-dsl
+          - name: FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED
+            value: '1'
+          - name: HF_HOME
+            value: /mnt/local/hf_cache
+          - name: HF_HUB_DISABLE_XET
+            value: '1'
+          - name: HOME
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/home
+          - name: MANIFESTO_VLLM_DEV_VENV
+            value: ''
+          - name: NCCL_CUMEM_ENABLE
+            value: '1'
+          - name: GLOO_SOCKET_IFNAME
+            value: eth0
+          - name: NCCL_SOCKET_IFNAME
+            value: eth0
+          - name: NCCL_IB_HCA
+            value: ibp
+          - name: NCCL_MNNVL_ENABLE
+            value: '1'
+          - name: NCCL_NVLS_ENABLE
+            value: '1'
+          - name: VLLM_ALLREDUCE_USE_SYMM_MEM
+            value: '0'
+          - name: PYTORCH_CUDA_ALLOC_CONF
+            value: expandable_segments:True
+          - name: PYTHONUNBUFFERED
+            value: '1'
+          - name: NVIDIA_GDRCOPY
+            value: enabled
+          - name: TILELANG_CACHE_DIR
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/tilelang
+          - name: TILELANG_CLEANUP_TEMP_FILES
+            value: '1'
+          - name: TORCHINDUCTOR_CACHE_DIR
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/torchinductor
+          - name: TQDM_DISABLE
+            value: '1'
+          - name: TRITON_CACHE_DIR
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/triton
+          - name: TRITON_LIBCUDA_PATH
+            value: /usr/lib64
+          - name: UCX_MEMTYPE_CACHE
+            value: 'n'
+          - name: UCX_NET_DEVICES
+            value: mlx5_0:1,mlx5_1:1,mlx5_3:1,mlx5_4:1
+          - name: VLLM_CACHE_ROOT
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/vllm
+          - name: VLLM_ENGINE_READY_TIMEOUT_S
+            value: '7200'
+          - name: VLLM_HTTP_TIMEOUT_KEEP_ALIVE
+            value: '600'
+          - name: VLLM_LOG_STATS_INTERVAL
+            value: '1'
+          - name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
+            value: '1800'
+          - name: VLLM_LOGGING_LEVEL
+            value: INFO
+          - name: VLLM_NO_USAGE_STATS
+            value: '1'
+          - name: VLLM_RANDOMIZE_DP_DUMMY_INPUTS
+            value: '1'
+          - name: VLLM_RPC_TIMEOUT
+            value: '600000'
+          - name: VLLM_SERVER_DEV_MODE
+            value: '1'
+          - name: VLLM_SKIP_P2P_CHECK
+            value: '1'
+          - name: VLLM_USE_DEEP_GEMM
+            value: '1'
+          - name: VLLM_USE_RUST_FRONTEND
+            value: '1'
+          - name: VLLM_USE_V2_MODEL_RUNNER
+            value: '1'
+          - name: XDG_CACHE_HOME
+            value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/xdg
+          ports:
+          - containerPort: 8100
+            name: dp-supervisor
+            protocol: TCP
+          - containerPort: 8000
+            name: vllm-0
+            protocol: TCP
+          - containerPort: 8001
+            name: vllm-1
+            protocol: TCP
+          - containerPort: 8002
+            name: vllm-2
+            protocol: TCP
+          - containerPort: 8003
+            name: vllm-3
+            protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+              - /bin/bash
+              - -c
+              - curl -sf http://localhost:8000/v1/models | grep -q '"id"' && curl
+                -sf http://localhost:8001/v1/models | grep -q '"id"' && curl -sf http://localhost:8002/v1/models
+                | grep -q '"id"' && curl -sf http://localhost:8003/v1/models | grep
+                -q '"id"'
+            periodSeconds: 5
+            failureThreshold: 120
+          resources:
+            requests:
+              cpu: '32'
+              memory: 512Gi
+              ephemeral-storage: 128Gi
+              nvidia.com/gpu: '4'
+            limits:
+              memory: 512Gi
+              ephemeral-storage: 128Gi
+              nvidia.com/gpu: '4'
+            claims:
+            - name: compute-domain-channel
+          volumeMounts:
+          - name: dshm
+            mountPath: /dev/shm
+          - name: shared-storage
+            mountPath: /mnt/lustre
+          - name: local-nvme
+            mountPath: /mnt/local
+          workingDir: /code
+          startupProbe:
+            httpGet:
+              path: /health
+              port: dp-supervisor
+            periodSeconds: 1
+            timeoutSeconds: 5
+            failureThreshold: 1800
+        - name: dcgm-exporter
+          image: nvcr.io/nvidia/k8s/dcgm-exporter:4.5.2-4.8.1-ubuntu22.04
+          imagePullPolicy: IfNotPresent
+          args:
+          - -f
+          - /etc/dcgm-exporter/custom-counters.csv
+          ports:
+          - containerPort: 9400
+            name: dcgm
+            protocol: TCP
+          env:
+          - name: NVIDIA_VISIBLE_DEVICES
+            value: all
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: utility
+          - name: DCGM_EXPORTER_KUBERNETES_GPU_ID_TYPE
+            value: uid
+          volumeMounts:
+          - name: dcgm-metrics
+            mountPath: /etc/dcgm-exporter/custom-counters.csv
+            subPath: custom-counters.csv
+            readOnly: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+        - name: node-exporter
+          image: quay.io/prometheus/node-exporter:v1.9.0
+          imagePullPolicy: IfNotPresent
+          args:
+          - --collector.disable-defaults
+          - --collector.infiniband
+          - --collector.netstat
+          - --collector.pressure
+          - --collector.schedstat
+          - --collector.cpu
+          - --path.sysfs=/host/sys
+          - --path.procfs=/host/proc
+          ports:
+          - containerPort: 9100
+            name: node-metrics
+            protocol: TCP
+          volumeMounts:
+          - name: sys
+            mountPath: /host/sys
+            readOnly: true
+          - name: proc
+            mountPath: /host/proc
+            readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: node-role.kubernetes.io/hpc-rack-3
+                  operator: Exists
+                - key: nvidia.com/gpu.product
+                  operator: In
+                  values:
+                  - NVIDIA-GB200
+        tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+        resourceClaims:
+        - name: compute-domain-channel
+          resourceClaimTemplateName: llm-d-dev-claim
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: epp
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-epp-config
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: routing
+data:
+  plugins.yaml: |
+    apiVersion: llm-d.ai/v1alpha1
+    kind: EndpointPickerConfig
+    plugins:
+    - type: inflight-load-producer
+    - type: approx-prefix-cache-producer
+      parameters:
+        autoTune: false
+        blockSizeTokens: 64
+        maxPrefixTokensToMatch: 1048576
+        maxPrefixBlocksToMatch: 4096
+        lruCapacityPerServer: 137034
+    - type: prefix-cache-affinity-filter
+      parameters:
+        peakPrefillThroughput: 15100
+        maxTTFTPenaltyMs: 100000
+        affinityThreshold: 0.8
+    - type: prefix-cache-scorer
+    - type: token-load-scorer
+      parameters:
+        queueThresholdTokens: 1118656
+    - type: active-request-scorer
+    - type: queue-scorer
+    - type: max-score-picker
+      name: default-picker
+    schedulingProfiles:
+    - name: default
+      plugins:
+      - pluginRef: prefix-cache-affinity-filter
+      - pluginRef: prefix-cache-scorer
+        weight: 10
+      - pluginRef: token-load-scorer
+        weight: 3
+      - pluginRef: queue-scorer
+        weight: 3
+      - pluginRef: active-request-scorer
+        weight: 3
+      - pluginRef: default-picker
+---
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-infpool
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: routing
+spec:
+  targetPorts:
+  - number: 8000
+  - number: 8001
+  - number: 8002
+  - number: 8003
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+      llm-d.ai/role: decode
+      llm-d.ai/inferenceServing: 'true'
+      llm-d.ai/deployment: aggregated
+  endpointPickerRef:
+    name: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+    kind: Service
+    port:
+      number: 9002
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: epp
+spec:
+  selector:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: epp
+  ports:
+  - name: grpc
+    port: 9002
+    protocol: TCP
+    targetPort: 9002
+  - name: metrics
+    port: 9090
+    protocol: TCP
+    targetPort: 9090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: epp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: manifesto
+      app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+      llm-d.ai/owner: ilmarkov
+      app.kubernetes.io/component: epp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: manifesto
+        app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+        llm-d.ai/owner: ilmarkov
+        app.kubernetes.io/component: epp
+        inferencepool: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+    spec:
+      serviceAccountName: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+      containers:
+      - name: epp
+        image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.10.0
+        imagePullPolicy: Always
+        args:
+        - --config-file=/etc/epp/plugins.yaml
+        - --grpc-port=9002
+        - --metrics-port=9090
+        - --metrics-endpoint-auth=false
+        - -v=4
+        - --pool-name=ilmarkov-dsv41f-ep16-eplb-c256-infpool
+        - --pool-namespace=vllm
+        ports:
+        - containerPort: 9002
+          name: grpc
+        - containerPort: 9090
+          name: metrics
+        volumeMounts:
+        - name: config
+          mountPath: /etc/epp/plugins.yaml
+          subPath: plugins.yaml
+        resources:
+          requests:
+            cpu: '8'
+            memory: 16Gi
+          limits:
+            cpu: '8'
+            memory: 16Gi
+      volumes:
+      - name: config
+        configMap:
+          name: ilmarkov-dsv41f-ep16-eplb-c256-epp-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-gateway-options
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: gateway
+data:
+  deployment: |
+    spec:
+      template:
+        spec:
+          containers:
+          - name: istio-proxy
+            resources:
+              requests:
+                cpu: '8'
+                memory: 64Gi
+              limits:
+                cpu: '8'
+                memory: 64Gi
+  service: |
+    spec:
+      type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-gateway
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: gateway
+    istio.io/enable-inference-extproc: 'true'
+spec:
+  infrastructure:
+    parametersRef:
+      group: ''
+      kind: ConfigMap
+      name: ilmarkov-dsv41f-ep16-eplb-c256-gateway-options
+  gatewayClassName: istio
+  listeners:
+  - name: default
+    port: 80
+    protocol: HTTP
+    allowedRoutes:
+      namespaces:
+        from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-route
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: route
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: ilmarkov-dsv41f-ep16-eplb-c256-gateway
+  rules:
+  - backendRefs:
+    - group: inference.networking.k8s.io
+      kind: InferencePool
+      name: ilmarkov-dsv41f-ep16-eplb-c256-infpool
+      port: 8000
+      weight: 1
+    matches:
+    - path:
+        type: PathPrefix
+        value: /
+    timeouts:
+      backendRequest: 0s
+      request: 0s
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: epp
+spec:
+  host: ilmarkov-dsv41f-ep16-eplb-c256-infpool-epp
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        connectTimeout: 900s
+        maxConnectionDuration: 1800s
+        maxConnections: 256000
+      http:
+        http1MaxPendingRequests: 256000
+        http2MaxRequests: 256000
+        idleTimeout: 900s
+        maxRequestsPerConnection: 256000
+    tls:
+      insecureSkipVerify: true
+      mode: SIMPLE
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: ilmarkov-dsv41f-ep16-eplb-c256-infpool-backend
+  labels:
+    app.kubernetes.io/name: manifesto
+    app.kubernetes.io/instance: ilmarkov-dsv41f-ep16-eplb-c256
+    llm-d.ai/owner: ilmarkov
+    app.kubernetes.io/component: routing
+spec:
+  host: ilmarkov-dsv41f-ep16-eplb-c256-infpool-ip
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 256000
+      http:
+        idleTimeout: 300s
