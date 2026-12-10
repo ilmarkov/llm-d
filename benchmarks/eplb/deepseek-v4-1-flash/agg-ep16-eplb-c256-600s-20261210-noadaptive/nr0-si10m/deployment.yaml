@@ -182,7 +182,7 @@ spec:
               --additional-config '{"dspark_fused_markov":true}' \
               --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","mode":0}' \
               --enable-eplb \
-              --eplb-config '{"num_redundant_experts":0,"window_size":100,"step_interval":10000000,"log_balancedness":true,"log_balancedness_interval":1000,"use_async":true,"communicator":"symm_mem","expert_load_dump_dir":"/mnt/lustre/ilmarkov/eplb-research/dsv41f-agg-ep16-eplb-c256-noadaptive-xet-20261210/nr0-si10m/eplb-jsonl","expert_load_dump_interval":1000}'
+              --eplb-config '{"num_redundant_experts":0,"window_size":100,"step_interval":10000000,"log_balancedness":true,"log_balancedness_interval":1000,"use_async":true,"communicator":"symm_mem","expert_load_dump_dir":"/mnt/lustre/ilmarkov/eplb-research/dsv41f-agg-ep16-eplb-c256-noadaptive-xet-20261210-r3-ram64/nr0-si10m/eplb-jsonl","expert_load_dump_interval":1000}'
           env:
           - name: HF_TOKEN
             valueFrom:
