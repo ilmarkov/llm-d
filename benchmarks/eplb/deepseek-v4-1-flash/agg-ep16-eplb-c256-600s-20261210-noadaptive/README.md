@@ -8,7 +8,7 @@ Kustomizations; apply it with the cluster submission identity before submitting
 the campaign, as required by the existing campaign workflow.
 
 All variants keep the same model, EP16 topology, DSpark-5 settings, and
-explicitly disable adaptive verification. Only the target redundant-expert
+explicitly disable adaptive verification and enable HF Xet downloads for uncached nodes. Only the target redundant-expert
 count and target EPLB step interval vary. The EPLB dump patch is installed by each model pod's
 `pre_launch` hook and writes to a different shared-Lustre directory per
 variant.

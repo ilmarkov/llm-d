@@ -182,7 +182,7 @@ spec:
               --additional-config '{"dspark_fused_markov":true}' \
               --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","mode":0}' \
               --enable-eplb \
-              --eplb-config '{"num_redundant_experts":32,"window_size":100,"step_interval":5000,"log_balancedness":true,"log_balancedness_interval":1000,"use_async":true,"communicator":"symm_mem","expert_load_dump_dir":"/mnt/lustre/ilmarkov/eplb-research/dsv41f-agg-ep16-eplb-c256-noadaptive-20261210/nr32-si5k/eplb-jsonl","expert_load_dump_interval":1000}'
+              --eplb-config '{"num_redundant_experts":32,"window_size":100,"step_interval":5000,"log_balancedness":true,"log_balancedness_interval":1000,"use_async":true,"communicator":"symm_mem","expert_load_dump_dir":"/mnt/lustre/ilmarkov/eplb-research/dsv41f-agg-ep16-eplb-c256-noadaptive-xet-20261210/nr32-si5k/eplb-jsonl","expert_load_dump_interval":1000}'
           env:
           - name: HF_TOKEN
             valueFrom:
@@ -201,7 +201,7 @@ spec:
           - name: HF_HOME
             value: /mnt/local/hf_cache
           - name: HF_HUB_DISABLE_XET
-            value: '1'
+            value: '0'
           - name: HOME
             value: /mnt/lustre/ilmarkov/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/dsv41f-ep16-eplb-c256/home
           - name: MANIFESTO_VLLM_DEV_VENV
