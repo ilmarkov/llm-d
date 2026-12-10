@@ -1,17 +1,30 @@
 extends: pcdp8-pcp4-dcp4-ep32-dep8-base.yaml
-release: glm53-pcdp8e32-d8-osl256
+release: glm53-pcdp8e32-d8-nopfx
 roles:
   prefill:
     pre_launch:
       - "test -r /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py"
       - "python3 /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py"
+    kv_transfer_config:
+      kv_connector: MultiConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        connectors:
+        - kv_connector: NixlConnector
+          kv_role: kv_producer
+          kv_buffer_device: cuda
+          kv_load_failure_policy: fail
     vllm:
+      enable_prefix_caching: false
       enable_eplb: true
       speculative_config:
         draft_enable_eplb: false
       eplb_config:
-        num_redundant_experts: 32
+        num_redundant_experts: 64
         window_size: 100
         step_interval: 5000
         use_async: true
         communicator: symm_mem
+  decode:
+    vllm:
+      enable_prefix_caching: false

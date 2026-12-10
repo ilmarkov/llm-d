@@ -1,7 +1,0 @@
-extends: pcdp8-pcp4-dcp4-ep32-dep8-base.yaml
-release: glm53-pcdp8e32-d8-osl256
-roles:
-  prefill:
-    vllm:
-      enable_eplb: false
-      eplb_config: "$delete"

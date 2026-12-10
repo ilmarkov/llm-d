@@ -1,0 +1,20 @@
+extends: pcdp8-pcp4-dcp4-ep32-dep8-base.yaml
+release: glm53-pcdp8e32-d8-nopfx
+roles:
+  prefill:
+    kv_transfer_config:
+      kv_connector: MultiConnector
+      kv_role: kv_producer
+      kv_connector_extra_config:
+        connectors:
+        - kv_connector: NixlConnector
+          kv_role: kv_producer
+          kv_buffer_device: cuda
+          kv_load_failure_policy: fail
+    vllm:
+      enable_prefix_caching: false
+      enable_eplb: false
+      eplb_config: "$delete"
+  decode:
+    vllm:
+      enable_prefix_caching: false
