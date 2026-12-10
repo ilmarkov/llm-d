@@ -1,0 +1,17 @@
+extends: pcdp8-pcp4-dcp4-ep32-dep8-base.yaml
+release: glm53-pcdp8e32-d8-osl256
+roles:
+  prefill:
+    pre_launch:
+      - "test -r /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py"
+      - "python3 /mnt/lustre/ilmarkov-2/eplb-research/hooks/install-patches-c2cc.py"
+    vllm:
+      enable_eplb: true
+      speculative_config:
+        draft_enable_eplb: false
+      eplb_config:
+        num_redundant_experts: 32
+        window_size: 100
+        step_interval: 5000
+        use_async: true
+        communicator: symm_mem
