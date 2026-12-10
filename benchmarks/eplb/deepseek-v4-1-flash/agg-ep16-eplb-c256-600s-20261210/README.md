@@ -13,6 +13,7 @@ EPLB step interval vary. The EPLB dump patch is installed by each model pod's
 `pre_launch` hook and writes to a different shared-Lustre directory per
 variant.
 
-The overlays are local and uncommitted on `agentx/glm53-a2a-matrix-20261201`.
-Commit and push them to `https://github.com/ilmarkov/llm-d.git` before the
-campaign runner can fetch the configured source branch.
+The overlays are committed and pushed to
+`https://github.com/ilmarkov/llm-d.git`, branch
+`agentx/glm53-a2a-matrix-20261201`, so the managed campaign runner can fetch
+them from the configured source ref.
