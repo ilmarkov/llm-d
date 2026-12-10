@@ -1,0 +1,1105 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/component: epp
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/component: model-server
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-model-server
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    app.kubernetes.io/component: epp
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp-rbac
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - pods
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - inference.networking.k8s.io
+  resources:
+  - inferencepools
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - inference.networking.x-k8s.io
+  resources:
+  - inferencemodelrewrites
+  - inferencemodels
+  - inferenceobjectives
+  - inferencepoolimports
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/component: epp
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp-rbac
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp-rbac
+subjects:
+- kind: ServiceAccount
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+  namespace: vllm
+---
+apiVersion: v1
+data:
+  custom-counters.csv: 'DCGM_FI_PROF_NVLINK_TX_BYTES, gauge, NVLink transmit bytes
+    per second
+
+    DCGM_FI_PROF_NVLINK_RX_BYTES, gauge, NVLink receive bytes per second
+
+    DCGM_FI_DEV_GPU_UTIL, gauge, GPU utilization
+
+    DCGM_FI_DEV_FB_USED, gauge, Framebuffer memory used
+
+    DCGM_FI_DEV_FB_FREE, gauge, Framebuffer memory free'
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/component: monitoring
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-dcgm-metrics
+---
+apiVersion: v1
+data:
+  plugins.yaml: "apiVersion: llm-d.ai/v1alpha1\nkind: EndpointPickerConfig\nplugins:\n\
+    - type: prefill-filter\n- type: decode-filter\n- type: inflight-load-producer\n\
+    - type: token-load-scorer\n  parameters:\n    queueThresholdTokens: 1290000\n\
+    - type: active-request-scorer\n- type: queue-scorer\n- type: always-disagg-pd-decider\n\
+    - type: disagg-profile-handler\n  parameters:\n    deciders:\n      prefill: always-disagg-pd-decider\n\
+    - type: max-score-picker\n  name: prefill-picker\n- type: max-score-picker\n \
+    \ name: decode-picker\nschedulingProfiles:\n- name: prefill\n  plugins:\n  - pluginRef:\
+    \ prefill-filter\n  - pluginRef: token-load-scorer\n    weight: 3\n  - pluginRef:\
+    \ queue-scorer\n    weight: 3\n  - pluginRef: prefill-picker\n- name: decode\n\
+    \  plugins:\n  - pluginRef: decode-filter\n  - pluginRef: active-request-scorer\n\
+    \    weight: 1\n  - pluginRef: queue-scorer\n    weight: 1\n  - pluginRef: decode-picker\n"
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/component: routing
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-epp-config
+---
+apiVersion: v1
+data:
+  deployment: "spec:\n  template:\n    spec:\n      containers:\n      - name: istio-proxy\n\
+    \        resources:\n          requests:\n            cpu: '8'\n            memory:\
+    \ 64Gi\n          limits:\n            cpu: '8'\n            memory: 64Gi\n"
+  service: "spec:\n  type: ClusterIP\n"
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/component: gateway
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-gateway-options
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: epp
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+spec:
+  ports:
+  - name: grpc
+    port: 9002
+    protocol: TCP
+    targetPort: 9002
+  - name: metrics
+    port: 9090
+    protocol: TCP
+    targetPort: 9090
+  selector:
+    app.kubernetes.io/component: epp
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: epp
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: epp
+      app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+      app.kubernetes.io/name: manifesto
+      llm-d.ai/owner: ilmarkov-2
+      nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: epp
+        app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+        app.kubernetes.io/name: manifesto
+        inferencepool: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+        llm-d.ai/owner: ilmarkov-2
+        nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+      containers:
+      - args:
+        - --config-file=/etc/epp/plugins.yaml
+        - --grpc-port=9002
+        - --metrics-port=9090
+        - --metrics-endpoint-auth=false
+        - -v=4
+        - --pool-name=ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool
+        - --pool-namespace=vllm
+        - --allow-experimental-plugins
+        image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.10.0
+        imagePullPolicy: Always
+        name: epp
+        ports:
+        - containerPort: 9002
+          name: grpc
+        - containerPort: 9090
+          name: metrics
+        resources:
+          limits:
+            cpu: '8'
+            memory: 16Gi
+          requests:
+            cpu: '8'
+            memory: 16Gi
+        volumeMounts:
+        - mountPath: /etc/epp/plugins.yaml
+          name: config
+          subPath: plugins.yaml
+      serviceAccountName: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+      volumes:
+      - configMap:
+          name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-epp-config
+        name: config
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  labels:
+    app.kubernetes.io/component: gateway
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    istio.io/enable-inference-extproc: "true"
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-gateway
+spec:
+  gatewayClassName: istio
+  infrastructure:
+    parametersRef:
+      group: ''
+      kind: ConfigMap
+      name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-gateway-options
+  listeners:
+  - allowedRoutes:
+      namespaces:
+        from: Same
+    name: default
+    port: 80
+    protocol: HTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  labels:
+    app.kubernetes.io/component: route
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-route
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-gateway
+  rules:
+  - backendRefs:
+    - group: inference.networking.k8s.io
+      kind: InferencePool
+      name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool
+      port: 8000
+      weight: 1
+    matches:
+    - path:
+        type: PathPrefix
+        value: /
+    timeouts:
+      backendRequest: 0s
+      request: 0s
+---
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  labels:
+    app.kubernetes.io/component: routing
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool
+spec:
+  endpointPickerRef:
+    kind: Service
+    name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+    port:
+      number: 9002
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+      llm-d.ai/deployment: pd
+      llm-d.ai/inferenceServing: "true"
+      nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  targetPorts:
+  - number: 8000
+  - number: 8001
+  - number: 8002
+  - number: 8003
+---
+apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  labels:
+    app.kubernetes.io/component: lws
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/deployment: pd
+    llm-d.ai/inferenceServing: "true"
+    llm-d.ai/model: glm-5.3-nvfp4
+    llm-d.ai/owner: ilmarkov-2
+    llm-d.ai/role: decode
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-vllm-dep8-ep8-decode
+spec:
+  leaderWorkerTemplate:
+    size: 2
+    workerTemplate:
+      metadata:
+        annotations:
+          llm-d.ai/active-ports: 8000,8001,8002,8003
+        labels:
+          app.kubernetes.io/component: model-server
+          app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+          app.kubernetes.io/name: manifesto
+          llm-d.ai/deployment: pd
+          llm-d.ai/inferenceServing: "true"
+          llm-d.ai/model: glm-5.3-nvfp4
+          llm-d.ai/owner: ilmarkov-2
+          llm-d.ai/role: decode
+          nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+      spec:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: node-role.kubernetes.io/hpc-rack-3
+                  operator: Exists
+                - key: nvidia.com/gpu.product
+                  operator: In
+                  values:
+                  - NVIDIA-GB200
+        containers:
+        - args:
+          - "set -euo pipefail\nLOG_DIR=/mnt/lustre/ilmarkov-2/logs/decode\nmkdir\
+            \ -p \"$LOG_DIR\"\nLOG_FILE=\"$LOG_DIR/${HOSTNAME}_$(date +%Y%m%d-%H%M%S).log\"\
+            \nexec > >(tee -a \"$LOG_FILE\") 2>&1\necho \"=== Pod $HOSTNAME started\
+            \ at $(date -Iseconds) ===\"\n\nfind /mnt/lustre/ilmarkov-2/vllm-dev/vllm\
+            \ -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true\nif\
+            \ [ -n \"${MANIFESTO_VLLM_DEV_VENV:-}\" ] && [ -d \"${MANIFESTO_VLLM_DEV_VENV}\"\
+            \ ]; then\n  echo \"Using dev venv at ${MANIFESTO_VLLM_DEV_VENV}\"\n \
+            \ source \"${MANIFESTO_VLLM_DEV_VENV}/bin/activate\"\nelif [ -f /opt/vllm/bin/activate\
+            \ ]; then\n  source /opt/vllm/bin/activate\nfi\n\necho '=== Running pre-launch\
+            \ hooks ==='\nuv pip install --system nvshmem4py-cu13==0.4.1\n\nDP_SIZE_LOCAL=4\n\
+            DP_SIZE=8\nSTART_RANK=$(( LWS_WORKER_INDEX * DP_SIZE_LOCAL ))\nP2P_BASE=$((\
+            \ 7777 - START_RANK ))\nKV_TRANSFER_CONFIG=$(printf '%s' \"{\\\"kv_connector\\\
+            \":\\\"MultiConnector\\\",\\\"kv_role\\\":\\\"kv_both\\\",\\\"kv_connector_extra_config\\\
+            \":{\\\"connectors\\\":[{\\\"kv_connector\\\":\\\"NixlConnector\\\",\\\
+            \"kv_role\\\":\\\"kv_both\\\",\\\"kv_buffer_device\\\":\\\"cuda\\\",\\\
+            \"kv_load_failure_policy\\\":\\\"fail\\\"},{\\\"kv_connector\\\":\\\"\
+            OffloadingConnector\\\",\\\"kv_role\\\":\\\"kv_both\\\",\\\"kv_connector_extra_config\\\
+            \":{\\\"spec_name\\\":\\\"TieringOffloadingSpec\\\",\\\"cpu_bytes_to_use\\\
+            \":107374182400,\\\"eviction_policy\\\":\\\"lru\\\",\\\"offload_prompt_only\\\
+            \":false,\\\"self_describing_kv_events\\\":true,\\\"secondary_tiers\\\"\
+            :[{\\\"type\\\":\\\"p2p\\\",\\\"host\\\":\\\"${POD_IP}\\\",\\\"port\\\"\
+            :${P2P_BASE},\\\"backends\\\":[\\\"UCX\\\"],\\\"num_threads\\\":4}]}}]}}\"\
+            )\n\nPROFILER_ARGS=\"\"\n\nFLASH_ATTENTION_CUTE_DSL_CACHE_DIR=${FLASH_ATTENTION_CUTE_DSL_CACHE_DIR}/decode\
+            \ \\\nTILELANG_CACHE_DIR=${TILELANG_CACHE_DIR}/decode \\\nexec \\\n  vllm\
+            \ \\\n  serve \\\n  RedHatAI/GLM-5.3-NVFP4 \\\n  --port 8200 \\\n  --tensor-parallel-size\
+            \ 1 \\\n  --enable-expert-parallel \\\n  --data-parallel-size $DP_SIZE\
+            \ \\\n  --data-parallel-start-rank $START_RANK \\\n  --data-parallel-size-local\
+            \ $DP_SIZE_LOCAL \\\n  --data-parallel-address ${LWS_LEADER_ADDRESS} \\\
+            \n  --data-parallel-rpc-port 5555 \\\n  --data-parallel-multi-port-external-lb\
+            \ \\\n  --data-parallel-supervisor-port 8100 \\\n  --kv_transfer_config\
+            \ \"$KV_TRANSFER_CONFIG\" \\\n  --served-model-name RedHatAI/GLM-5.3-NVFP4\
+            \ \\\n  --load-format auto \\\n  --disable-uvicorn-access-log \\\n  --trust-remote-code\
+            \ \\\n  --no-enable-prefix-caching \\\n  --enable-cumem-allocator \\\n\
+            \  --enable-ep-weight-filter \\\n  --numa-bind \\\n  --no-disable-hybrid-kv-cache-manager\
+            \ \\\n  --no-enable-flashinfer-autotune \\\n  --moe-backend auto \\\n\
+            \  --attention-backend FLASHMLA_SPARSE \\\n  --kv-cache-dtype fp8 \\\n\
+            \  --block-size 64 \\\n  --max-model-len 1048576 \\\n  --disable-access-log-for-endpoints\
+            \ /health,/metrics \\\n  --reasoning-parser glm45 \\\n  --tool-call-parser\
+            \ glm47 \\\n  --enable-auto-tool-choice \\\n  --gpu-memory-utilization\
+            \ 0.92 \\\n  --max-num-batched-tokens 128 \\\n  --max-num-seqs 32 \\\n\
+            \  --max-cudagraph-capture-size 128 \\\n  --compilation-config '{\"cudagraph_mode\"\
+            :\"FULL_DECODE_ONLY\",\"mode\":0}' \\\n  --kv-cache-metrics \\\n  --kv-cache-metrics-sample\
+            \ 0.25 \\\n  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\"\
+            :3,\"draft_sample_method\":\"probabilistic\",\"draft_enable_eplb\":false}'"
+          command:
+          - /bin/bash
+          - -c
+          env:
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                key: HF_TOKEN
+                name: hf-secret
+                optional: true
+          - name: DG_JIT_CACHE_DIR
+            value: /tmp/dg-cache-glm53-nvfp4
+          - name: FLASHINFER_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/flashinfer
+          - name: FLASHINFER_WORKSPACE_BASE
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/flashinfer-workspace
+          - name: FLASH_ATTENTION_CUTE_DSL_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/fa-cute-dsl
+          - name: FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED
+            value: '0'
+          - name: HF_HOME
+            value: /mnt/local/hf_cache
+          - name: HOME
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/home
+          - name: MANIFESTO_VLLM_DEV_VENV
+            value: ''
+          - name: MC_ENABLE_DEST_DEVICE_AFFINITY
+            value: '1'
+          - name: NCCL_CUMEM_ENABLE
+            value: '1'
+          - name: NCCL_MNNVL_ENABLE
+            value: '1'
+          - name: NCCL_NVLS_ENABLE
+            value: '1'
+          - name: NVIDIA_GDRCOPY
+            value: enabled
+          - name: PYTHONHASHSEED
+            value: '0'
+          - name: TILELANG_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/tilelang
+          - name: TILELANG_CLEANUP_TEMP_FILES
+            value: '1'
+          - name: TORCHINDUCTOR_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/torchinductor
+          - name: TORCH_SYMMMEM
+            value: NVSHMEM
+          - name: TQDM_DISABLE
+            value: '1'
+          - name: TRITON_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/triton
+          - name: TRITON_LIBCUDA_PATH
+            value: /usr/lib64
+          - name: UCX_CUDA_IPC_ENABLE_MNNVL
+            value: "y"
+          - name: UCX_MEMTYPE_CACHE
+            value: "n"
+          - name: UCX_NET_DEVICES
+            value: mlx5_0:1,mlx5_1:1,mlx5_3:1,mlx5_4:1
+          - name: UCX_TLS
+            value: cuda_copy,cuda_ipc,rc
+          - name: VLLM_CACHE_ROOT
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/vllm
+          - name: VLLM_CONNECTOR_PREFETCH_DEPTH
+            value: '8'
+          - name: VLLM_ENGINE_READY_TIMEOUT_S
+            value: '3600'
+          - name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
+            value: '1800'
+          - name: VLLM_HTTP_TIMEOUT_KEEP_ALIVE
+            value: '120'
+          - name: VLLM_LOGGING_LEVEL
+            value: INFO
+          - name: VLLM_NO_USAGE_STATS
+            value: '1'
+          - name: VLLM_RANDOMIZE_DP_DUMMY_INPUTS
+            value: '1'
+          - name: VLLM_RPC_TIMEOUT
+            value: '600000'
+          - name: VLLM_SERVER_DEV_MODE
+            value: '1'
+          - name: VLLM_USE_DEEP_GEMM
+            value: '1'
+          - name: VLLM_USE_NCCL_SYMM_MEM
+            value: '1'
+          - name: VLLM_USE_RUST_FRONTEND
+            value: '1'
+          - name: VLLM_USE_V2_MODEL_RUNNER
+            value: '1'
+          - name: XDG_CACHE_HOME
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/xdg
+          - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: VLLM_P2P_SIDE_CHANNEL_HOST
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          image: vllm/vllm-openai:nightly-c2cc003c5b644095cabcd5212d2967546ce344f8
+          imagePullPolicy: IfNotPresent
+          name: vllm
+          ports:
+          - containerPort: 8100
+            name: dp-supervisor
+            protocol: TCP
+          - containerPort: 8200
+            name: vllm-0
+            protocol: TCP
+          - containerPort: 8201
+            name: vllm-1
+            protocol: TCP
+          - containerPort: 8202
+            name: vllm-2
+            protocol: TCP
+          - containerPort: 8203
+            name: vllm-3
+            protocol: TCP
+          - containerPort: 7777
+            name: p2p-0
+            protocol: TCP
+          - containerPort: 7778
+            name: p2p-1
+            protocol: TCP
+          - containerPort: 7779
+            name: p2p-2
+            protocol: TCP
+          - containerPort: 7780
+            name: p2p-3
+            protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+              - /bin/bash
+              - -c
+              - curl -sf http://localhost:8000/v1/models | grep -q '"id"' && curl
+                -sf http://localhost:8001/v1/models | grep -q '"id"' && curl -sf http://localhost:8002/v1/models
+                | grep -q '"id"' && curl -sf http://localhost:8003/v1/models | grep
+                -q '"id"'
+            failureThreshold: 120
+            periodSeconds: 5
+          resources:
+            claims:
+            - name: compute-domain-channel
+            limits:
+              ephemeral-storage: 128Gi
+              memory: 800Gi
+              nvidia.com/gpu: '4'
+            requests:
+              cpu: '32'
+              ephemeral-storage: 128Gi
+              memory: 800Gi
+              nvidia.com/gpu: '4'
+          securityContext:
+            capabilities:
+              add:
+              - IPC_LOCK
+              - SYS_RAWIO
+            runAsGroup: 0
+            runAsUser: 0
+          startupProbe:
+            failureThreshold: 1800
+            httpGet:
+              path: /health
+              port: dp-supervisor
+            periodSeconds: 1
+            timeoutSeconds: 5
+          volumeMounts:
+          - mountPath: /dev/shm
+            name: dshm
+          - mountPath: /mnt/lustre
+            name: shared-storage
+          - mountPath: /mnt/local
+            name: local-nvme
+          workingDir: /code
+        - args:
+          - -f
+          - /etc/dcgm-exporter/custom-counters.csv
+          env:
+          - name: NVIDIA_VISIBLE_DEVICES
+            value: all
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: utility
+          - name: DCGM_EXPORTER_KUBERNETES_GPU_ID_TYPE
+            value: uid
+          image: nvcr.io/nvidia/k8s/dcgm-exporter:4.5.2-4.8.1-ubuntu22.04
+          imagePullPolicy: IfNotPresent
+          name: dcgm-exporter
+          ports:
+          - containerPort: 9400
+            name: dcgm
+            protocol: TCP
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+          - mountPath: /etc/dcgm-exporter/custom-counters.csv
+            name: dcgm-metrics
+            readOnly: true
+            subPath: custom-counters.csv
+        - args:
+          - --collector.disable-defaults
+          - --collector.infiniband
+          - --collector.netstat
+          - --collector.pressure
+          - --collector.schedstat
+          - --collector.cpu
+          - --path.sysfs=/host/sys
+          - --path.procfs=/host/proc
+          image: quay.io/prometheus/node-exporter:v1.9.0
+          imagePullPolicy: IfNotPresent
+          name: node-exporter
+          ports:
+          - containerPort: 9100
+            name: node-metrics
+            protocol: TCP
+          resources:
+            limits:
+              memory: 64Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+          - mountPath: /host/sys
+            name: sys
+            readOnly: true
+          - mountPath: /host/proc
+            name: proc
+            readOnly: true
+        initContainers:
+        - args:
+          - '--configuration={port: 8000, model-server-port: 8200, secure-proxy: false}'
+          - --data-parallel-size=4
+          - --kv-connector=nixlv2
+          - --enable-p2p-pull
+          image: ghcr.io/llm-d/llm-d-router-disagg-sidecar:v0.10.0
+          imagePullPolicy: IfNotPresent
+          name: routing-proxy
+          ports:
+          - containerPort: 8000
+            name: rank0
+            protocol: TCP
+          - containerPort: 8001
+            name: rank1
+            protocol: TCP
+          - containerPort: 8002
+            name: rank2
+            protocol: TCP
+          - containerPort: 8003
+            name: rank3
+            protocol: TCP
+          resources:
+            limits:
+              cpu: 8
+              memory: 16Gi
+            requests:
+              cpu: 8
+              memory: 16Gi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+        resourceClaims:
+        - name: compute-domain-channel
+          resourceClaimTemplateName: llm-d-dev-claim
+        serviceAccountName: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-model-server
+        terminationGracePeriodSeconds: 0
+        tolerations:
+        - effect: NoSchedule
+          key: nvidia.com/gpu
+          operator: Exists
+        volumes:
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 640Gi
+          name: dshm
+        - name: shared-storage
+          persistentVolumeClaim:
+            claimName: lustre-pvc-vllm
+        - hostPath:
+            path: /mnt/numa0
+            type: Directory
+          name: local-nvme
+        - configMap:
+            name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-dcgm-metrics
+          name: dcgm-metrics
+        - hostPath:
+            path: /sys
+            type: Directory
+          name: sys
+        - hostPath:
+            path: /proc
+            type: Directory
+          name: proc
+  replicas: 1
+  rolloutStrategy:
+    rollingUpdateConfiguration:
+      maxUnavailable: 100%
+    type: RollingUpdate
+---
+apiVersion: leaderworkerset.x-k8s.io/v1
+kind: LeaderWorkerSet
+metadata:
+  labels:
+    app.kubernetes.io/component: lws
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/deployment: pd
+    llm-d.ai/inferenceServing: "true"
+    llm-d.ai/model: glm-5.3-nvfp4
+    llm-d.ai/owner: ilmarkov-2
+    llm-d.ai/role: prefill
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-vllm-pcdp4e16-prefill-fi2s
+spec:
+  leaderWorkerTemplate:
+    size: 4
+    workerTemplate:
+      metadata:
+        annotations:
+          llm-d.ai/active-ports: '8000'
+        labels:
+          app.kubernetes.io/component: model-server
+          app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+          app.kubernetes.io/name: manifesto
+          llm-d.ai/deployment: pd
+          llm-d.ai/inferenceServing: "true"
+          llm-d.ai/model: glm-5.3-nvfp4
+          llm-d.ai/owner: ilmarkov-2
+          llm-d.ai/role: prefill
+          nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+      spec:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: node-role.kubernetes.io/hpc-rack-3
+                  operator: Exists
+                - key: nvidia.com/gpu.product
+                  operator: In
+                  values:
+                  - NVIDIA-GB200
+        containers:
+        - args:
+          - "set -euo pipefail\nLOG_DIR=/mnt/lustre/ilmarkov-2/logs/prefill\nmkdir\
+            \ -p \"$LOG_DIR\"\nLOG_FILE=\"$LOG_DIR/${HOSTNAME}_$(date +%Y%m%d-%H%M%S).log\"\
+            \nexec > >(tee -a \"$LOG_FILE\") 2>&1\necho \"=== Pod $HOSTNAME started\
+            \ at $(date -Iseconds) ===\"\n\nfind /mnt/lustre/ilmarkov-2/vllm-dev/vllm\
+            \ -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true\nif\
+            \ [ -n \"${MANIFESTO_VLLM_DEV_VENV:-}\" ] && [ -d \"${MANIFESTO_VLLM_DEV_VENV}\"\
+            \ ]; then\n  echo \"Using dev venv at ${MANIFESTO_VLLM_DEV_VENV}\"\n \
+            \ source \"${MANIFESTO_VLLM_DEV_VENV}/bin/activate\"\nelif [ -f /opt/vllm/bin/activate\
+            \ ]; then\n  source /opt/vllm/bin/activate\nfi\n\necho '=== Running pre-launch\
+            \ hooks ==='\nuv pip install --system nvshmem4py-cu13==0.4.1\n\nDP_SIZE_LOCAL=1\n\
+            DP_SIZE=4\nSTART_RANK=$(( LWS_WORKER_INDEX * DP_SIZE_LOCAL ))\nP2P_BASE=$((\
+            \ 7777 - START_RANK ))\nKV_TRANSFER_CONFIG=$(printf '%s' \"{\\\"kv_connector\\\
+            \":\\\"MultiConnector\\\",\\\"kv_role\\\":\\\"kv_producer\\\",\\\"kv_connector_extra_config\\\
+            \":{\\\"connectors\\\":[{\\\"kv_connector\\\":\\\"NixlConnector\\\",\\\
+            \"kv_role\\\":\\\"kv_producer\\\",\\\"kv_buffer_device\\\":\\\"cuda\\\"\
+            ,\\\"kv_load_failure_policy\\\":\\\"fail\\\"}]}}\")\n\nPROFILER_ARGS=\"\
+            \"\n\nFLASH_ATTENTION_CUTE_DSL_CACHE_DIR=${FLASH_ATTENTION_CUTE_DSL_CACHE_DIR}/prefill\
+            \ \\\nTILELANG_CACHE_DIR=${TILELANG_CACHE_DIR}/prefill \\\nexec \\\n \
+            \ vllm \\\n  serve \\\n  RedHatAI/GLM-5.3-NVFP4 \\\n  --port 8000 \\\n\
+            \  --tensor-parallel-size 1 \\\n  --enable-expert-parallel \\\n  --prefill-context-parallel-size\
+            \ 4 \\\n  --decode-context-parallel-size 4 \\\n  --dcp-comm-backend ag_rs\
+            \ \\\n  --data-parallel-size $DP_SIZE \\\n  --data-parallel-start-rank\
+            \ $START_RANK \\\n  --data-parallel-size-local $DP_SIZE_LOCAL \\\n  --data-parallel-address\
+            \ ${LWS_LEADER_ADDRESS} \\\n  --data-parallel-rpc-port 5555 \\\n  --kv_transfer_config\
+            \ \"$KV_TRANSFER_CONFIG\" \\\n  --served-model-name RedHatAI/GLM-5.3-NVFP4\
+            \ \\\n  --attention-config '{\"sparse_mla_force_mqa\":true}' \\\n  --cp-kv-cache-interleave-size\
+            \ 64 \\\n  --load-format auto \\\n  --disable-uvicorn-access-log \\\n\
+            \  --trust-remote-code \\\n  --no-enable-prefix-caching \\\n  --enable-cumem-allocator\
+            \ \\\n  --enable-ep-weight-filter \\\n  --numa-bind \\\n  --no-disable-hybrid-kv-cache-manager\
+            \ \\\n  --no-enable-flashinfer-autotune \\\n  --moe-backend auto \\\n\
+            \  --kv-cache-dtype fp8 \\\n  --block-size 64 \\\n  --max-model-len 1048576\
+            \ \\\n  --disable-access-log-for-endpoints /health,/metrics \\\n  --compilation-config\
+            \ '{\"cudagraph_mode\":\"NONE\",\"mode\":0}' \\\n  --gpu-memory-utilization\
+            \ 1.0 \\\n  --max-num-batched-tokens 8192 \\\n  --long-prefill-token-threshold\
+            \ 4096 \\\n  --kv-cache-metrics \\\n  --kv-cache-metrics-sample 0.25 \\\
+            \n  --max-num-seqs 16 \\\n  --speculative-config '{\"method\":\"mtp\"\
+            ,\"num_speculative_tokens\":1,\"draft_sample_method\":\"probabilistic\"\
+            ,\"draft_enable_eplb\":false,\"moe_backend\":\"flashinfer_cutlass\"}'\
+            \ \\\n  --all2all-backend flashinfer_nvlink_two_sided"
+          command:
+          - /bin/bash
+          - -c
+          env:
+          - name: HF_TOKEN
+            valueFrom:
+              secretKeyRef:
+                key: HF_TOKEN
+                name: hf-secret
+                optional: true
+          - name: DG_JIT_CACHE_DIR
+            value: /tmp/dg-cache-glm53-nvfp4
+          - name: FLASHINFER_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/flashinfer
+          - name: FLASHINFER_WORKSPACE_BASE
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/flashinfer-workspace
+          - name: FLASH_ATTENTION_CUTE_DSL_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/fa-cute-dsl
+          - name: FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED
+            value: '0'
+          - name: HF_HOME
+            value: /mnt/local/hf_cache
+          - name: HOME
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/home
+          - name: MANIFESTO_VLLM_DEV_VENV
+            value: ''
+          - name: MC_ENABLE_DEST_DEVICE_AFFINITY
+            value: '1'
+          - name: NCCL_CUMEM_ENABLE
+            value: '1'
+          - name: NCCL_MNNVL_ENABLE
+            value: '1'
+          - name: NCCL_NVLS_ENABLE
+            value: '1'
+          - name: NVIDIA_GDRCOPY
+            value: enabled
+          - name: PYTHONHASHSEED
+            value: '0'
+          - name: TILELANG_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/tilelang
+          - name: TILELANG_CLEANUP_TEMP_FILES
+            value: '1'
+          - name: TORCHINDUCTOR_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/torchinductor
+          - name: TORCH_SYMMMEM
+            value: NVSHMEM
+          - name: TQDM_DISABLE
+            value: '1'
+          - name: TRITON_CACHE_DIR
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/triton
+          - name: TRITON_LIBCUDA_PATH
+            value: /usr/lib64
+          - name: UCX_CUDA_IPC_ENABLE_MNNVL
+            value: "y"
+          - name: UCX_MEMTYPE_CACHE
+            value: "n"
+          - name: UCX_NET_DEVICES
+            value: mlx5_0:1,mlx5_1:1,mlx5_3:1,mlx5_4:1
+          - name: UCX_TLS
+            value: cuda_copy,cuda_ipc,rc
+          - name: VLLM_CACHE_ROOT
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/vllm
+          - name: VLLM_CONNECTOR_PREFETCH_DEPTH
+            value: '8'
+          - name: VLLM_CONNECTOR_PREFETCH_KV_CAP
+            value: '0.65'
+          - name: VLLM_ENGINE_READY_TIMEOUT_S
+            value: '3600'
+          - name: VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS
+            value: '1800'
+          - name: VLLM_HTTP_TIMEOUT_KEEP_ALIVE
+            value: '120'
+          - name: VLLM_LOGGING_LEVEL
+            value: INFO
+          - name: VLLM_NO_USAGE_STATS
+            value: '1'
+          - name: VLLM_RANDOMIZE_DP_DUMMY_INPUTS
+            value: '1'
+          - name: VLLM_RPC_TIMEOUT
+            value: '600000'
+          - name: VLLM_SERVER_DEV_MODE
+            value: '1'
+          - name: VLLM_USE_DEEP_GEMM
+            value: '1'
+          - name: VLLM_USE_DIRECT_DCP_KV_GATHER
+            value: '0'
+          - name: VLLM_USE_NCCL_SYMM_MEM
+            value: '1'
+          - name: VLLM_USE_RUST_FRONTEND
+            value: '1'
+          - name: VLLM_USE_V2_MODEL_RUNNER
+            value: '1'
+          - name: XDG_CACHE_HOME
+            value: /mnt/lustre/ilmarkov-2/jit-cache/gb200/cu13/nightly-c2cc003c5b644095cabcd5212d2967546ce344f8/glm53-pcdp4e16-d8-nopfx/xdg
+          - name: VLLM_NIXL_SIDE_CHANNEL_HOST
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          - name: VLLM_P2P_SIDE_CHANNEL_HOST
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          image: vllm/vllm-openai:nightly-c2cc003c5b644095cabcd5212d2967546ce344f8
+          imagePullPolicy: IfNotPresent
+          name: vllm
+          ports:
+          - containerPort: 8000
+            name: vllm-0
+            protocol: TCP
+          - containerPort: 7777
+            name: p2p-0
+            protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+              - /bin/bash
+              - -c
+              - curl -sf http://localhost:8000/v1/models | grep -q '"id"'
+            failureThreshold: 120
+            periodSeconds: 5
+          resources:
+            claims:
+            - name: compute-domain-channel
+            limits:
+              ephemeral-storage: 256Gi
+              memory: 800Gi
+              nvidia.com/gpu: '4'
+            requests:
+              cpu: '32'
+              ephemeral-storage: 256Gi
+              memory: 800Gi
+              nvidia.com/gpu: '4'
+          securityContext:
+            capabilities:
+              add:
+              - IPC_LOCK
+              - SYS_RAWIO
+            runAsGroup: 0
+            runAsUser: 0
+          volumeMounts:
+          - mountPath: /dev/shm
+            name: dshm
+          - mountPath: /mnt/lustre
+            name: shared-storage
+          - mountPath: /mnt/local
+            name: local-nvme
+          workingDir: /code
+        - args:
+          - -f
+          - /etc/dcgm-exporter/custom-counters.csv
+          env:
+          - name: NVIDIA_VISIBLE_DEVICES
+            value: all
+          - name: NVIDIA_DRIVER_CAPABILITIES
+            value: utility
+          - name: DCGM_EXPORTER_KUBERNETES_GPU_ID_TYPE
+            value: uid
+          image: nvcr.io/nvidia/k8s/dcgm-exporter:4.5.2-4.8.1-ubuntu22.04
+          imagePullPolicy: IfNotPresent
+          name: dcgm-exporter
+          ports:
+          - containerPort: 9400
+            name: dcgm
+            protocol: TCP
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+          - mountPath: /etc/dcgm-exporter/custom-counters.csv
+            name: dcgm-metrics
+            readOnly: true
+            subPath: custom-counters.csv
+        - args:
+          - --collector.disable-defaults
+          - --collector.infiniband
+          - --collector.netstat
+          - --collector.pressure
+          - --collector.schedstat
+          - --collector.cpu
+          - --path.sysfs=/host/sys
+          - --path.procfs=/host/proc
+          image: quay.io/prometheus/node-exporter:v1.9.0
+          imagePullPolicy: IfNotPresent
+          name: node-exporter
+          ports:
+          - containerPort: 9100
+            name: node-metrics
+            protocol: TCP
+          resources:
+            limits:
+              memory: 64Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+          - mountPath: /host/sys
+            name: sys
+            readOnly: true
+          - mountPath: /host/proc
+            name: proc
+            readOnly: true
+        resourceClaims:
+        - name: compute-domain-channel
+          resourceClaimTemplateName: llm-d-dev-claim
+        serviceAccountName: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-model-server
+        terminationGracePeriodSeconds: 0
+        tolerations:
+        - effect: NoSchedule
+          key: nvidia.com/gpu
+          operator: Exists
+        volumes:
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 640Gi
+          name: dshm
+        - name: shared-storage
+          persistentVolumeClaim:
+            claimName: lustre-pvc-vllm
+        - hostPath:
+            path: /mnt/numa0
+            type: Directory
+          name: local-nvme
+        - configMap:
+            name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-dcgm-metrics
+          name: dcgm-metrics
+        - hostPath:
+            path: /sys
+            type: Directory
+          name: sys
+        - hostPath:
+            path: /proc
+            type: Directory
+          name: proc
+  replicas: 1
+  rolloutStrategy:
+    rollingUpdateConfiguration:
+      maxUnavailable: 100%
+    type: RollingUpdate
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  labels:
+    app.kubernetes.io/component: routing
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-backend
+spec:
+  host: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-ip
+  trafficPolicy:
+    connectionPool:
+      http:
+        idleTimeout: 300s
+      tcp:
+        maxConnections: 256000
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  labels:
+    app.kubernetes.io/component: epp
+    app.kubernetes.io/instance: ilmarkov-2-glm53-pcdp4e16-d8-nopfx
+    app.kubernetes.io/name: manifesto
+    llm-d.ai/owner: ilmarkov-2
+    nm-hard.io/campaign-id: glm53-pcdp4e16-c64-nopfx-nyann-20261210-1842
+  name: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+spec:
+  host: ilmarkov-2-glm53-pcdp4e16-d8-nopfx-infpool-epp
+  trafficPolicy:
+    connectionPool:
+      http:
+        http1MaxPendingRequests: 256000
+        http2MaxRequests: 256000
+        idleTimeout: 900s
+        maxRequestsPerConnection: 256000
+      tcp:
+        connectTimeout: 900s
+        maxConnectionDuration: 1800s
+        maxConnections: 256000
+    tls:
+      insecureSkipVerify: true
+      mode: SIMPLE
