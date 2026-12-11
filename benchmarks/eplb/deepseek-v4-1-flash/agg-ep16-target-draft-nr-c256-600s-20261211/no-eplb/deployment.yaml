@@ -180,7 +180,7 @@ spec:
               --engram-config '{"cpu_offload":true,"embedding_across_dp":true,"use_thp":false}' \
               --speculative-config '{"method":"dspark","num_speculative_tokens":5,"draft_sample_method":"probabilistic","rejection_sample_method":"block","enable_adaptive_verification":false,"draft_enable_eplb":false}' \
               --additional-config '{"dspark_fused_markov":true}' \
-              --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","mode":0}' \
+              --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","mode":0}'
           env:
           - name: HF_TOKEN
             valueFrom:
