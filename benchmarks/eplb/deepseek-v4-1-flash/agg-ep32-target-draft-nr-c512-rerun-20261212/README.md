@@ -19,3 +19,5 @@ variant directory when target EPLB is enabled.
 
 The six EPLB-enabled overlays use separate dump directories under
 `/mnt/lustre/ilmarkov/eplb-research/dsv41f-agg-ep32-eplb-c512-600s-20261212-r3/`.
+
+Each overlay also carries the same release-scoped EPP Role and RoleBinding as the `llm-manifesto` renderer: read-only access to Pods, the stable InferencePool API, and EPP discovery CRDs.
