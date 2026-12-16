@@ -126,8 +126,8 @@ spec:
             test -r /mnt/lustre/ilmarkov/eplb-research/hooks/install-patches-c2cc.py
             python3 /mnt/lustre/ilmarkov/eplb-research/hooks/install-patches-c2cc.py
             unset TORCH_SYMMMEM
-            test -r /mnt/lustre/ilmarkov/eplb-research/hooks/apply_uniform_deepseek_v4_routing_20261216.py
-            python3 /mnt/lustre/ilmarkov/eplb-research/hooks/apply_uniform_deepseek_v4_routing_20261216.py
+            test -r /mnt/lustre/ilmarkov/eplb-research/hooks/apply_uniform_deepgemm_megamoe_routing_20261216.py
+            python3 /mnt/lustre/ilmarkov/eplb-research/hooks/apply_uniform_deepgemm_megamoe_routing_20261216.py
             export DG_JIT_CACHE_DIR="${VLLM_CACHE_ROOT}/deep_gemm/${HOSTNAME}"
 
             DP_SIZE_LOCAL=4
