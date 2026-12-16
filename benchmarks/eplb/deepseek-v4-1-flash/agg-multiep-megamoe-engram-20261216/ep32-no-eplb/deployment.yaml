@@ -165,7 +165,7 @@ spec:
               --enable-chunked-prefill \
               --no-disable-hybrid-kv-cache-manager \
               --kv-cache-dtype fp8 \
-              --block-size 256 \
+              --block-size 128 \
               --max-model-len 1048576 \
               --attention-config '{"backend":"FLASHMLA_MEGA_ATTN_DSV41","indexer_kv_dtype":"mxfp4","indexer_sparse_logits":true}' \
               --kernel-config '{"moe_backend":"deep_gemm_mega_moe","enable_flashinfer_autotune":true,"sparse_indexer_topk_backend":"deep_select"}' \
