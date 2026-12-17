@@ -59,7 +59,7 @@ spec:
           llm-d.ai/model: deepseek-v4.1-flash
           llm-d.ai/deployment: pd
         annotations:
-          llm-d.ai/active-ports: 8000800180028003
+          llm-d.ai/active-ports: "8000,8001,8002,8003"
       spec:
         serviceAccountName: ilmarkov-dsv41f-pd-prefill-scale-c256-model-server
         terminationGracePeriodSeconds: 0
@@ -472,7 +472,7 @@ spec:
           llm-d.ai/model: deepseek-v4.1-flash
           llm-d.ai/deployment: pd
         annotations:
-          llm-d.ai/active-ports: 8000800180028003
+          llm-d.ai/active-ports: "8000,8001,8002,8003"
       spec:
         serviceAccountName: ilmarkov-dsv41f-pd-prefill-scale-c256-model-server
         terminationGracePeriodSeconds: 0
