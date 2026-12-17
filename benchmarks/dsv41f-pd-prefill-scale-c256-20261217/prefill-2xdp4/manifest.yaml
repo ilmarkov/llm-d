@@ -118,7 +118,7 @@ spec:
           fi
 
           echo '=== Running pre-launch hooks ==='
-          unset TORCH_SYMMMEM NVSHMEM_QP_DEPTH NVSHMEM_DISABLE_CUDA_VMM NVSHMEM_CUMEM_HANDLE_TYPE
+          unset TORCH_SYMMMEM NVSHMEM_QP_DEPTH NVSHMEM_DISABLE_CUDA_VMM NVSHMEM_CUMEM_HANDLE_TYPE UCX_NET_DEVICES
 
           DP_SIZE_LOCAL=4
           DP_SIZE=4
@@ -226,6 +226,8 @@ spec:
           value: enabled
         - name: OFFLOADING_MODE
           value: forwarded
+        - name: PYTHONHASHSEED
+          value: '0'
         - name: PYTORCH_CUDA_ALLOC_CONF
           value: expandable_segments:True
         - name: TILELANG_CACHE_DIR
@@ -531,7 +533,7 @@ spec:
             fi
 
             echo '=== Running pre-launch hooks ==='
-            unset TORCH_SYMMMEM NVSHMEM_QP_DEPTH NVSHMEM_DISABLE_CUDA_VMM NVSHMEM_CUMEM_HANDLE_TYPE
+            unset TORCH_SYMMMEM NVSHMEM_QP_DEPTH NVSHMEM_DISABLE_CUDA_VMM NVSHMEM_CUMEM_HANDLE_TYPE UCX_NET_DEVICES
 
             DP_SIZE_LOCAL=4
             DP_SIZE=8
@@ -639,6 +641,8 @@ spec:
             value: enabled
           - name: OFFLOADING_MODE
             value: forwarded
+          - name: PYTHONHASHSEED
+            value: '0'
           - name: PYTORCH_CUDA_ALLOC_CONF
             value: expandable_segments:True
           - name: TILELANG_CACHE_DIR
