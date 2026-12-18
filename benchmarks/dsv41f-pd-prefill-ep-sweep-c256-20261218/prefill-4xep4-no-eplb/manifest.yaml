@@ -147,7 +147,7 @@ spec:
             --data-parallel-multi-port-external-lb \
             --data-parallel-supervisor-port 8100 \
             --kv-events-config "$KV_EVENTS_CONFIG" \
-            --kv_transfer_config '{"kv_connector":"MultiConnector","kv_role":"kv_both","kv_connector_extra_config":{"connectors":[{"kv_connector":"NixlConnector","kv_role":"kv_both","kv_load_failure_policy":"fail","kv_buffer_device":"cuda","kv_connector_extra_config":{"transfer_mode":"push","backends":["UCX"],"enforce_handshake_compat":false,"kv_lease_duration":120}},{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":17179869184,"lazy_offload":true}}]}}' \
+            --kv_transfer_config '{"kv_connector":"MultiConnector","kv_role":"kv_both","kv_connector_extra_config":{"connectors":[{"kv_connector":"NixlConnector","kv_role":"kv_both","kv_load_failure_policy":"fail","kv_buffer_device":"cuda","kv_connector_extra_config":{"transfer_mode":"push","backends":["UCX"],"enforce_handshake_compat":false,"kv_lease_duration":120}},{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":103079215104,"lazy_offload":true}}]}}' \
             --served-model-name deepseek-ai/DeepSeek-V4.1-Flash \
             --revision 5254448103b6254fc646dacbca1cbbf20e9216c1 \
             --tokenizer-revision 5254448103b6254fc646dacbca1cbbf20e9216c1 \
